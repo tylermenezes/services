@@ -1,4 +1,4 @@
-import { createHash, createHmac, randomBytes, timingSafeEqual } from "crypto";
+import { createHash, timingSafeEqual } from "crypto";
 import { lookup } from "dns/promises";
 import { isIP } from "net";
 import { Request, Response } from "express";
@@ -9,6 +9,7 @@ import type { AuthInfo } from "@modelcontextprotocol/sdk/server/auth/types.js";
 import type { OAuthClientInformationFull, OAuthTokens } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { InvalidGrantError, InvalidTargetError, InvalidTokenError } from "@modelcontextprotocol/sdk/server/auth/errors.js";
 import config from "@/config";
+import { now, tokenSigner } from "./tokens";
 
 // OAuth for the MCP endpoint, as its own authorization server. Clients identify themselves with Client ID Metadata
 // Documents (an HTTPS URL as the client_id, serving the client's metadata), so there's no client registration. The
@@ -30,37 +31,7 @@ const METADATA_CACHE_MS = { min: 60_000, default: 5 * 60_000, max: 60 * 60_000 }
 const MAX_FAILURES = 10;
 const FAILURE_WINDOW_MS = 15 * 60_000;
 
-// Tokens: base64url(JSON payload) "." base64url(HMAC). The key is derived from the app secret.
-const signingKey = createHmac("sha256", config.app.secret).update("mcp-oauth-tokens").digest();
-const b64 = (b: Buffer | string) => Buffer.from(b).toString("base64url");
-const now = () => Math.floor(Date.now() / 1000);
-
-type TokenType = "code" | "access" | "refresh" | "request";
-interface Payload {
-  typ: TokenType;
-  exp: number;
-  jti: string;
-  [k: string]: unknown;
-}
-
-function sign(typ: TokenType, ttl: number, claims: Record<string, unknown>): string {
-  const body = b64(JSON.stringify({ ...claims, typ, exp: now() + ttl, jti: randomBytes(12).toString("base64url") }));
-  return `${body}.${b64(createHmac("sha256", signingKey).update(body).digest())}`;
-}
-
-function verify(token: string, typ: TokenType): Payload | null {
-  const [body, mac] = token.split(".");
-  if (!body || !mac) return null;
-  const expected = createHmac("sha256", signingKey).update(body).digest();
-  const given = Buffer.from(mac, "base64url");
-  if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
-  try {
-    const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as Payload;
-    return payload.typ === typ && payload.exp > now() ? payload : null;
-  } catch {
-    return null;
-  }
-}
+const { sign, verify } = tokenSigner(config.app.secret);
 
 /** Authorization codes are single-use; remember used ones until they'd have expired anyway. */
 const usedCodes = new Map<string, number>();

@@ -24,6 +24,7 @@ const missing = [
   "IGNITE_COGNITOFORMS_FORM_ID",
   "IGNITE_COGNITOFORMS_API_KEY",
   "TEX_SERVER",
+  "OPENROUTER_KEY",
 ].filter((e) => !process.env[e]);
 if (missing.length > 0)
   throw new Error(`The following envvars are required: ${missing.join(", ")}`);
@@ -107,6 +108,9 @@ export default {
     passphrase: process.env.OMNIFOCUS_PASSPHRASE,
     timezone: process.env.OMNIFOCUS_TIMEZONE || Intl.DateTimeFormat().resolvedOptions().timeZone,
     clientName: process.env.OMNIFOCUS_CLIENT_NAME || "svc.tyler.vc",
+  },
+  openRouter: {
+    apiKey: process.env.OPENROUTER_KEY!,
   },
   texServer: process.env.TEX_SERVER,
 };

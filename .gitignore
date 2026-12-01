@@ -3,3 +3,4 @@ node_modules/
 fly.yml
 dist/
 yarn-error.log
+.imessage-notes-last-run

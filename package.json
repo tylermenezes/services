@@ -62,6 +62,7 @@
     "dev": "DEBUG=services:* tsx --watch src",
     "debug": "DEBUG=* tsx --watch src",
     "build": "tsc && tsc-alias",
-    "start": "DEBUG=services:* node dist/"
+    "start": "DEBUG=services:* node dist/",
+    "imessage-notes": "tsx src/scripts/imessageNotes.ts"
   }
 }
