@@ -9,6 +9,7 @@ import tripitRoutes from './tripit.js';
 import rssRoutes from './rss.js';
 import zoteroRoutes from './zotero.js';
 import mcpRoutes from './mcp.js';
+import wisprRoutes from './wispr.js';
 
 const router = Router();
 
@@ -26,5 +27,6 @@ router.use(tripitRoutes);
 router.use(rssRoutes);
 router.use(zoteroRoutes);
 router.use(mcpRoutes);
+router.use(wisprRoutes);
 
 export default router;

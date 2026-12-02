@@ -7,12 +7,14 @@ import { DAVClient } from "tsdav";
 import { Timeshifter } from "./Timeshifter";
 import { Zotero } from "./Zotero";
 import { OmniFocus } from "./OmniFocus";
+import { WisprFlow } from "./WisprFlow";
 import LastFmApi from "lastfm-nodejs-client";
 
 export * from "./TripIt";
 export * from "./Obsidian";
 export * from "./Zotero";
 export * from "./OmniFocus";
+export * from "./WisprFlow";
 
 export const lastFm = LastFmApi();
 lastFm.config.api_key = config.lastFm.apiKey;
@@ -42,6 +44,13 @@ export const omnifocus =
         clientName: config.omnifocus.clientName,
       })
     : null;
+
+// Does nothing until authorized at /wispr/connect.
+export const wisprFlow = new WisprFlow(
+  config.wisprFlow.mcpUrl,
+  config.wisprFlow.stateFile,
+  `${config.app.publicUrl}/wispr/callback`,
+);
 
 export const todoist = Todoist(config.todoist.apiKey);
 

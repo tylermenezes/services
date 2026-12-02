@@ -47,6 +47,11 @@ export function parseVCard(dataString: string, source: string): VCardContact | n
     data.map(([key, meta, type, value]: VCardLine): [string, VCardValue] => [key, { meta, type, value }])
   );
   if (!vcard?.n?.value) return null;
+  // A card can have several emails, and fromEntries above only keeps the last.
+  const emails = data
+    .filter(([key]: VCardLine) => key === 'email')
+    .map(([, , , value]: VCardLine) => vCardValueStringify(value))
+    .filter(Boolean) as string[];
   const name = (
     typeof vcard.n.value === 'string'
       ? vcard.n.value.split(' ').reverse()
@@ -65,7 +70,7 @@ export function parseVCard(dataString: string, source: string): VCardContact | n
     familyName,
     name: `${givenName} ${familyName}`,
     discriminator,
-    email: vCardValueStringify(vcard.email?.value),
+    email: emails.length > 1 ? emails : emails[0],
     tel: vCardValueStringify(vcard.tel?.value),
     org: vCardValueStringify(vcard.org?.value),
     title: vCardValueStringify(vcard.title?.value),

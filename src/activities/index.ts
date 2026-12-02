@@ -1,5 +1,5 @@
 import debug from 'debug';
-import { scheduleObsidianDaily } from "./obsidianDaily";
+import { scheduleObsidianDaily } from "./obsidianDaily/index";
 import { timeshifterSync } from './timeshifterSync';
 import { scheduleIgnite } from "./ignite";
 import { zoteroNotes } from "./zoteroNotes";

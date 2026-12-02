@@ -37,6 +37,8 @@ export default {
     myName: process.env.MY_NAME!,
     disableDatasourceUpdates: process.env.DISABLE_DATASOURCE_UPDATES === "1",
     disableActivities: process.env.DISABLE_ACTIVITIES === "1",
+    // Which day a meeting is on, for daily notes. Not the system zone, which is UTC on Fly.
+    timezone: process.env.TIMEZONE || process.env.OMNIFOCUS_TIMEZONE || "America/Los_Angeles",
     debug: process.env.NODE_ENV !== "production",
     db: process.env.DB!,
     // Where the server is reachable, for OAuth metadata and redirects.
@@ -108,6 +110,11 @@ export default {
     passphrase: process.env.OMNIFOCUS_PASSPHRASE,
     timezone: process.env.OMNIFOCUS_TIMEZONE || Intl.DateTimeFormat().resolvedOptions().timeZone,
     clientName: process.env.OMNIFOCUS_CLIENT_NAME || "svc.tyler.vc",
+  },
+  wisprFlow: {
+    mcpUrl: process.env.WISPR_FLOW_MCP_URL || "https://api.wisprflow.ai/connect/mcp",
+    // OAuth registration and tokens. On the persistent volume, but outside the synced vault data.
+    stateFile: (process.env.OBSIDIAN_VAULT_PATH || "/vault") + "/wispr-oauth.json",
   },
   openRouter: {
     apiKey: process.env.OPENROUTER_KEY!,

@@ -8,7 +8,7 @@ declare module 'ical.js' {
   function parse(input: string): any[];
 
   export interface OccuranceDetails {
-    recurranceId: Time;
+    recurrenceId: Time;
     item: Event;
     startDate: Time;
     endDate: Time;
@@ -73,7 +73,11 @@ declare module 'ical.js' {
 
     public constructor(component?: Component | null, options?: {strictExceptions: boolean, exepctions: Array<Component | Event>});
 
+    public recurrenceId?: Time;
+
     public isRecurring(): boolean;
+
+    public isRecurrenceException(): boolean;
 
     public iterator(startTime?: Time): RecurExpansion;
   }
@@ -88,6 +92,8 @@ declare module 'ical.js' {
     public getFirstValue<T = any>(): T;
 
     public getValues<T = any>(): T[];
+
+    public getParameter(name: string): string | undefined;
 
     public setParameter(name: string, value: string | string[]): void;
 

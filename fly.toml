@@ -40,7 +40,7 @@ kill_timeout = '5s'
     soft_limit = 40
 
 [[vm]]
-  memory = '1gb'
+  memory = '2gb'
   cpu_kind = 'shared'
   cpus = 1
 
