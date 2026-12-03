@@ -9,7 +9,7 @@ import {
   getZoteroRawItems,
   onZoteroChange,
   zoteroCitationMarkdown,
-  zoteroCiteKey,
+  zoteroNoteName,
   zoteroReady,
 } from "@/datasources";
 
@@ -61,12 +61,6 @@ async function saveState() {
   await fs.mkdir(dirname(STATE_FILE), { recursive: true });
   await fs.writeFile(STATE_TMP_FILE, JSON.stringify(state));
   await fs.rename(STATE_TMP_FILE, STATE_FILE);
-}
-
-function citeKeyOf(item: ZoteroItem): string | null {
-  const key = zoteroCiteKey(item);
-  // Characters which aren't allowed in Obsidian note names.
-  return key ? key.replace(/[\\/:*?"<>|#^[\]]/g, "-") : null;
 }
 
 function notePath(citeKey: string) {
@@ -143,7 +137,7 @@ function updateNote(markdown: string, note: NoteContent) {
 async function syncNote(key: string) {
   const item = getZoteroRawItem(key);
   if (!item) return;
-  const citeKey = citeKeyOf(item);
+  const citeKey = zoteroNoteName(item);
   if (!citeKey) {
     DEBUG(`${key} has no citation key, skipping.`);
     return;

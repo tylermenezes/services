@@ -14,10 +14,6 @@ const missing = [
   "TIMESHIFTER_PASSWORD",
   "IGNITE_TICKETTAILOR_KEY",
   "IGNITE_SLACK_WEBHOOK",
-  "LASTFM_API_KEY",
-  "LASTFM_API_SECRET",
-  "LASTFM_SESSION_TOKEN",
-  "LASTFM_USERNAME",
   "MY_EMAILS",
   "MY_NAME",
   "APP_SECRET",
@@ -73,11 +69,14 @@ export default {
     password: process.env.TIMESHIFTER_PASSWORD!,
     token: process.env.TIMESHIFTER_TOKEN, // Useful to avoid multiple calls to login() for debugging
   },
-  lastFm: {
-    apiKey: process.env.LASTFM_API_KEY!,
-    apiSecret: process.env.LASTFM_API_SECRET!,
-    session: process.env.LASTFM_SESSION_TOKEN!,
-    username: process.env.LASTFM_USERNAME!,
+  appleMusic: {
+    // Optional; /music.json stays empty if any of these is unset. From a MusicKit key in the Apple Developer portal.
+    teamId: process.env.APPLE_MUSIC_TEAM_ID,
+    keyId: process.env.APPLE_MUSIC_KEY_ID,
+    // The contents of the .p8 file. Newlines may be escaped as \n.
+    privateKey: process.env.APPLE_MUSIC_PRIVATE_KEY,
+    // The Music User Token from /music/connect. On the persistent volume, but outside the synced vault data.
+    stateFile: (process.env.OBSIDIAN_VAULT_PATH || "/vault") + "/apple-music.json",
   },
   obsidian: {
     vaultPath: process.env.OBSIDIAN_VAULT_PATH || "/vault",

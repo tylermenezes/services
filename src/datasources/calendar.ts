@@ -31,20 +31,13 @@ export interface CalendarEvent {
   attendees: CalendarAttendee[];
 }
 
-let calendars: string[] = [];
-const lastGood: (string | null)[] = [];
+// Each feed's last good copy, parsed. Parsing takes seconds for a large feed and blocks the event loop, so it's done
+// once per change to a feed, not on every read.
+const lastGood: ({ ics: string, expander: IcalExpander } | null)[] = [];
+let calendars: IcalExpander[] = [];
 export function getEvents(after: Date, before: Date) {
   const matchingEvents = Object.fromEntries(
     calendars
-      .map(ics => {
-        try {
-          return new IcalExpander({ ics, maxIterations: 5000 });
-        } catch (e) {
-          DEBUG(`Error parsing calendar: ${e}`);
-          return null;
-        }
-      })
-      .filter((c): c is IcalExpander => Boolean(c))
       .flatMap(c => {
         const { events, occurrences } = c.between(after, before);
         return [
@@ -211,8 +204,15 @@ async function calendarUpdate() {
     )
   );
   // A feed which fails to fetch keeps its last good copy, rather than its events disappearing until the next update.
-  newCalendars.forEach((text, i) => { if (text) lastGood[i] = text; });
-  calendars = lastGood.filter((c): c is string => Boolean(c));
+  newCalendars.forEach((ics, i) => {
+    if (!ics || lastGood[i]?.ics === ics) return;
+    try {
+      lastGood[i] = { ics, expander: new IcalExpander({ ics, maxIterations: 5000 }) };
+    } catch (e) {
+      DEBUG(`Error parsing calendar: ${e}`);
+    }
+  });
+  calendars = lastGood.filter((c): c is NonNullable<typeof c> => Boolean(c)).map(c => c.expander);
   DEBUG(`${newCalendars.filter(Boolean).length} of ${config.calendars.length} calendars fetched.`)
 }
 

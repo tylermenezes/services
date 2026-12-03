@@ -10,6 +10,7 @@ import rssRoutes from './rss.js';
 import zoteroRoutes from './zotero.js';
 import mcpRoutes from './mcp.js';
 import wisprRoutes from './wispr.js';
+import notesRoutes from './notes.js';
 
 const router = Router();
 
@@ -28,5 +29,6 @@ router.use(rssRoutes);
 router.use(zoteroRoutes);
 router.use(mcpRoutes);
 router.use(wisprRoutes);
+router.use(notesRoutes);
 
 export default router;

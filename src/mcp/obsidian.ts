@@ -2,20 +2,11 @@ import { posix } from "path";
 import { z } from "zod";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { obsidian } from "@/clients";
-import { nonNullable } from "@/utils";
+import { nonNullable, notePath } from "@/utils";
 import { json } from "./util";
 
 const SNIPPET_RADIUS = 80;
 const MAX_SNIPPETS = 3;
-
-/** Normalizes a vault-relative note path, adding .md if needed, and refuses anything outside the vault or hidden. */
-function notePath(input: string): string {
-  let path = posix.normalize(input.trim().replace(/\\/g, "/")).replace(/^\/+/, "");
-  if (!path.toLowerCase().endsWith(".md")) path += ".md";
-  if (path.split("/").some((s) => s === ".." || s.startsWith(".")))
-    throw new Error(`Invalid note path: ${input}`);
-  return path;
-}
 
 function folderPrefix(folder: string | undefined): string {
   if (!folder?.trim()) return "";

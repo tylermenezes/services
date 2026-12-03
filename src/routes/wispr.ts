@@ -1,41 +1,16 @@
 import Express, { Router, Response } from 'express';
-import { createHash, timingSafeEqual } from 'crypto';
 import debug from 'debug';
-import config from '@/config';
 import { wisprFlow } from '@/clients';
+import { checkAppSecret, escapeHtml, page as ownerPage } from './ownerPage';
 
 const DEBUG = debug('services:routes:wispr');
 
 const router = Router();
 
-const MAX_FAILURES = 5;
-const FAILURE_WINDOW_MS = 15 * 60 * 1000;
-const failures: number[] = [];
-const secretDigest = createHash('sha256').update(config.app.secret).digest();
-
-function escapeHtml(s: string) {
-  return s.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!));
-}
+const TITLE = 'Connect Wispr Flow';
 
 function page(res: Response, body: string, status = 200) {
-  res
-    .status(status)
-    .set({
-      'Content-Type': 'text/html; charset=utf-8',
-      'Cache-Control': 'no-store',
-      'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; form-action 'self' https:; frame-ancestors 'none'",
-      'X-Frame-Options': 'DENY',
-      'Referrer-Policy': 'no-referrer',
-    })
-    .send(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Connect Wispr Flow</title>
-<style>
-  body { font: 16px/1.5 -apple-system, system-ui, sans-serif; max-width: 26rem; margin: 4rem auto; padding: 0 1rem; color: #222; }
-  h1 { font-size: 1.25rem; } .error { color: #b00020; }
-  input[type=password] { width: 100%; box-sizing: border-box; padding: .5rem; font-size: 1rem; margin: .5rem 0 1rem; }
-  button { padding: .5rem 1rem; font-size: 1rem; }
-</style></head><body>${body}</body></html>`);
+  ownerPage(res, TITLE, body, { status });
 }
 
 function connectForm(res: Response, error?: string, status = 200) {
@@ -55,15 +30,12 @@ router.get('/wispr/connect', async (_, res) => {
 
 // Only the owner can start authorization, since whoever finishes it decides whose meetings the server reads.
 router.post('/wispr/connect', Express.urlencoded({ extended: false }), async (req, res) => {
-  const recent = failures.filter((t) => t > Date.now() - FAILURE_WINDOW_MS);
-  failures.splice(0, failures.length, ...recent);
-  if (failures.length >= MAX_FAILURES) {
+  const check = checkAppSecret(req.body?.secret);
+  if (check === 'locked') {
     connectForm(res, 'Too many wrong attempts. Try again later.', 429);
     return;
   }
-  const given = createHash('sha256').update(String(req.body?.secret ?? '')).digest();
-  if (!timingSafeEqual(given, secretDigest)) {
-    failures.push(Date.now());
+  if (check === 'wrong') {
     connectForm(res, "That isn't the app secret.", 401);
     return;
   }

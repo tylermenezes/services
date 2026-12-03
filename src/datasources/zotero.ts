@@ -40,6 +40,13 @@ export function zoteroCiteKey(item: ZoteroItem): string | null {
   );
 }
 
+/** The name of an item's note in Obsidian (without the leading "&"): its citation key, minus characters Obsidian
+ * doesn't allow in note names. */
+export function zoteroNoteName(item: ZoteroItem): string | null {
+  const key = zoteroCiteKey(item);
+  return key ? key.replace(/[\\/:*?"<>|#^[\]]/g, "-") : null;
+}
+
 const ENTITIES: Record<string, string> = { amp: "&", lt: "<", gt: ">", quot: '"', apos: "'", nbsp: " " };
 
 function decodeEntities(text: string) {
@@ -135,6 +142,17 @@ export function findZoteroKeyByCiteKey(citeKey: string): string | null {
   return (
     topLevel.find((i) => zoteroCiteKey(i) === citeKey)?.key ||
     topLevel.find((i) => zoteroCiteKey(i)?.toLowerCase() === lower)?.key ||
+    null
+  );
+}
+
+/** The top-level item whose note has the given name (see zoteroNoteName), matching case-insensitively if needed. */
+export function findZoteroItemByNoteName(name: string): ZoteroItem | null {
+  const topLevel = [...items.values()].filter(isTopLevel);
+  const lower = name.toLowerCase();
+  return (
+    topLevel.find((i) => zoteroNoteName(i) === name) ||
+    topLevel.find((i) => zoteroNoteName(i)?.toLowerCase() === lower) ||
     null
   );
 }

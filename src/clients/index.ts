@@ -8,19 +8,25 @@ import { Timeshifter } from "./Timeshifter";
 import { Zotero } from "./Zotero";
 import { OmniFocus } from "./OmniFocus";
 import { WisprFlow } from "./WisprFlow";
-import LastFmApi from "lastfm-nodejs-client";
+import { AppleMusic } from "./AppleMusic";
 
 export * from "./TripIt";
 export * from "./Obsidian";
 export * from "./Zotero";
 export * from "./OmniFocus";
 export * from "./WisprFlow";
+export * from "./AppleMusic";
 
-export const lastFm = LastFmApi();
-lastFm.config.api_key = config.lastFm.apiKey;
-lastFm.config.share_secret = config.lastFm.apiSecret;
-lastFm.config.username = config.lastFm.username;
-lastFm.config.base_url = "http://ws.audioscrobbler.com/2.0/";
+// Reads nothing until authorized at /music/connect.
+export const appleMusic =
+  config.appleMusic.teamId && config.appleMusic.keyId && config.appleMusic.privateKey
+    ? new AppleMusic(
+        config.appleMusic.teamId,
+        config.appleMusic.keyId,
+        config.appleMusic.privateKey,
+        config.appleMusic.stateFile,
+      )
+    : null;
 
 export const tripit = new TripIt(
   config.tripit.consumerKey,
