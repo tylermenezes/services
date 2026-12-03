@@ -38,7 +38,7 @@ function tokenPath(input: string) {
 }
 
 /** The note a token's path refers to. Throws if it's outside the vault or hidden. */
-function notePathFromToken(sub: string) {
+export function notePathFromToken(sub: string) {
   return notePath(`${sub}.md`);
 }
 
@@ -47,7 +47,7 @@ function signNotePath(sub: string, exp: number) {
   return `${unsigned}.${b64(mac(unsigned))}`;
 }
 
-function verifyNoteToken(token: string): { path: string } | 'invalid' | 'expired' {
+export function verifyNoteToken(token: string): { path: string; exp: number } | 'invalid' | 'expired' {
   const [header, body, signature, ...rest] = token.split('.');
   if (header !== HEADER || !body || !signature || rest.length > 0) return 'invalid';
   const expected = mac(`${header}.${body}`);
@@ -57,7 +57,7 @@ function verifyNoteToken(token: string): { path: string } | 'invalid' | 'expired
     const { sub, exp } = JSON.parse(Buffer.from(body, 'base64url').toString('utf8'));
     if (typeof sub !== 'string' || typeof exp !== 'number') return 'invalid';
     if (exp <= Date.now() / 1000) return 'expired';
-    return { path: sub };
+    return { path: sub, exp };
   } catch {
     return 'invalid';
   }
@@ -90,6 +90,16 @@ ${error ? `<p class="error">${escapeHtml(error)}</p>` : ''}
   <select id="expiry" name="expiry">${options}</select>
   <button type="submit">Make link</button>
 </form>`, status);
+}
+
+export type LoadedNote = { status: 200; markdown: string } | { status: 401 | 404 };
+
+/** A shared note's public markdown, or why it can't be shown: 404 if it doesn't exist, 401 if it isn't published. */
+export async function loadSharedNote(path: string): Promise<LoadedNote> {
+  const markdown = await obsidian.noteRead(path);
+  if (markdown === null) return { status: 404 };
+  if (!isPublished(markdown)) return { status: 401 };
+  return { status: 200, markdown: await publishNote(markdown) };
 }
 
 router.get('/notes/sign', (_, res) => {
@@ -156,13 +166,9 @@ router.get('/notes/:token', async (req, res) => {
   }
 
   try {
-    const markdown = await obsidian.noteRead(path);
-    if (markdown === null) {
-      res.status(404).send('Note not found.');
-      return;
-    }
-    if (!isPublished(markdown)) {
-      res.status(401).send('This note is not published.');
+    const note = await loadSharedNote(path);
+    if (note.status !== 200) {
+      res.status(note.status).send(note.status === 404 ? 'Note not found.' : 'This note is not published.');
       return;
     }
     res
@@ -173,7 +179,7 @@ router.get('/notes/:token', async (req, res) => {
         'X-Robots-Tag': 'noindex',
         'Cache-Control': 'private, max-age=60',
       })
-      .send(await publishNote(markdown));
+      .send(note.markdown);
   } catch (ex) {
     DEBUG(ex);
     res.status(500).send('Could not read note.');
