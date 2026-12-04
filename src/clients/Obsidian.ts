@@ -151,35 +151,47 @@ export class Obsidian {
     if (!path.endsWith(".md")) return null;
     const fullPath = join(VAULT_DATA_PATH, path);
 
-    try {
-      const stream = createReadStream(fullPath);
-      const rl = createRlInterface({
-        input: stream,
-        crlfDelay: Infinity,
-      });
+    const stream = createReadStream(fullPath);
+    const rl = createRlInterface({
+      input: stream,
+      crlfDelay: Infinity,
+    });
 
+    let fmLines: string[];
+    try {
       // Check if file starts with ---
       for await (const line of rl) {
         if (line.trim() === "---") break;
-        rl.close();
-        stream.close();
         return null;
       }
 
-      const fmLines: string[] = [];
+      fmLines = [];
       for await (const line of rl) {
         if (line.trim() === "---") break;
         fmLines.push(line);
       }
-
+    } catch (ex) {
+      DEBUG(`Couldn't read frontmatter of ${path}: ${(ex as Error).message ?? ex}`);
+      return null;
+    } finally {
       rl.close();
       stream.close();
+    }
 
-      return YAML.parse(fmLines.join(`\n`)) as Record<string, unknown>;
+    let frontmatter: unknown;
+    try {
+      frontmatter = YAML.parse(fmLines.join(`\n`));
     } catch (ex) {
-      DEBUG(ex);
+      // Only the first line of a YAMLParseError's message; the rest is a multi-line excerpt of the source.
+      DEBUG(`Invalid frontmatter in ${path}, ignoring it: ${String((ex as Error).message ?? ex).split("\n")[0]}`);
       return null;
     }
+    if (frontmatter === null || frontmatter === undefined) return null;
+    if (typeof frontmatter !== "object" || Array.isArray(frontmatter)) {
+      DEBUG(`Frontmatter in ${path} isn't a set of keys and values, ignoring it.`);
+      return null;
+    }
+    return frontmatter as Record<string, unknown>;
   }
 
   async noteGetModifiedTime(path: string): Promise<number> {
