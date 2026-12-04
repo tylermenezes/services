@@ -42,7 +42,24 @@ export class ZoteroStream {
     const ws = new WebSocket(this.url);
     this.ws = ws;
     // Events from a connection we've already given up on are ignored.
-    ws.onmessage = (e) => ws === this.ws && this.onMessage(JSON.parse(e.data.toString()));
+    ws.onmessage = (e) => {
+      if (ws !== this.ws) return;
+      // Any frame proves the connection is alive, even one we can't parse.
+      clearTimeout(this.heartbeatTimeout);
+      // Node 22.0's built-in WebSocket sometimes delivers a message with null data.
+      if (typeof e.data !== "string") {
+        DEBUG(`Ignoring message with ${e.data === null ? "no" : typeof e.data} data.`);
+        return;
+      }
+      let msg;
+      try {
+        msg = JSON.parse(e.data);
+      } catch (ex) {
+        DEBUG(`Ignoring message that isn't JSON: ${(ex as Error).message}`);
+        return;
+      }
+      if (msg && typeof msg === "object") this.onMessage(msg);
+    };
     ws.onclose = (e) => ws === this.ws && this.disconnected(`closed (${e.code} ${e.reason})`);
     ws.onerror = () => ws === this.ws && this.disconnected("errored");
   }
