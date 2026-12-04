@@ -55,6 +55,21 @@ function countOccurrences(haystack: string, needle: string) {
   return count;
 }
 
+function isEmpty(value: unknown): boolean {
+  if (value === null || value === undefined) return true;
+  if (typeof value === "string") return value.trim() === "";
+  if (Array.isArray(value)) return value.every(isEmpty);
+  if (typeof value === "object") return Object.keys(value).length === 0;
+  return false;
+}
+
+/** Whether a frontmatter value matches the text a caller asked for. Lists match if any item does. */
+function frontmatterEquals(value: unknown, expected: string): boolean {
+  if (Array.isArray(value)) return value.some((v) => frontmatterEquals(v, expected));
+  if (value === null || value === undefined || typeof value === "object") return false;
+  return String(value).trim().toLowerCase() === expected.trim().toLowerCase();
+}
+
 export function registerObsidianTools(server: McpServer) {
   server.registerTool(
     "obsidian_list_notes",
@@ -107,6 +122,59 @@ export function registerObsidianTools(server: McpServer) {
       return json({
         total: results.length,
         results: results.slice(0, limit).map(({ score, ...r }) => r),
+      });
+    },
+  );
+
+  server.registerTool(
+    "obsidian_find_notes_by_frontmatter",
+    {
+      title: "Find Obsidian notes by frontmatter",
+      description:
+        "Finds notes whose YAML frontmatter matches every given condition. `equals` matches a key against a value " +
+        "(case-insensitive; booleans and numbers compare by their text, so public=true matches `public: true`; for " +
+        "list fields like tags, any item can match). `non_empty` matches notes where a key is present and not blank, " +
+        "null, or an empty list. Returns each match's path and frontmatter.",
+      inputSchema: {
+        equals: z
+          .record(z.string(), z.string())
+          .optional()
+          .describe("Frontmatter keys and the values they must have, e.g. { \"email\": \"x@tyler.vc\", \"public\": \"true\" }."),
+        non_empty: z
+          .array(z.string())
+          .optional()
+          .describe("Frontmatter keys that must be present and non-empty, e.g. [\"email\"]."),
+        folder: z.string().optional().describe("Only search notes under this vault-relative folder."),
+        limit: z.number().int().min(1).max(1000).default(100),
+        offset: z.number().int().min(0).default(0),
+      },
+      annotations: { readOnlyHint: true },
+    },
+    async ({ equals = {}, non_empty = [], folder, limit, offset }) => {
+      const conditions = Object.entries(equals);
+      if (conditions.length === 0 && non_empty.length === 0)
+        throw new Error("Provide at least one condition in equals or non_empty.");
+
+      await obsidian.ready;
+      // The cache can hold entries for notes deleted outside the vault watcher, so only keep notes that still exist.
+      const visible = new Set(await listNotes(folder));
+      const notes = obsidian
+        .noteFilterByFrontmatter(
+          (fm) =>
+            fm !== null &&
+            typeof fm === "object" &&
+            conditions.every(([key, value]) => frontmatterEquals(fm[key], value)) &&
+            non_empty.every((key) => !isEmpty(fm[key])),
+        )
+        .filter((p) => visible.has(p))
+        .sort();
+
+      return json({
+        total: notes.length,
+        offset,
+        results: notes
+          .slice(offset, offset + limit)
+          .map((path) => ({ path, frontmatter: obsidian.frontmatterCache.get(path) })),
       });
     },
   );
