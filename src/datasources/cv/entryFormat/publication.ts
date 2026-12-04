@@ -9,6 +9,11 @@ export function parsePublication(_content: Content[] | HeadingTree): Publication
     const url = link && link.type === 'link' && link.url || null;
     const title = treeToString([content[0]]);
 
+    // An entry with only a heading (e.g. a draft) has no details line yet; leave it off the CV.
+    if (!content[1]) {
+      console.warn(`Skipping CV entry with no details line: ${treeToString([content[0]]).trim()}`);
+      return null;
+    }
     const infoNode = content[1].type === 'paragraph' && content[1];
     const citeNode = 'Citation' in _content
       ? (_content.Citation as Content[])[1].type === 'paragraph' && (_content.Citation as Content[])[1] as Paragraph
