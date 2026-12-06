@@ -11,6 +11,7 @@ import zoteroRoutes from './zotero.js';
 import mcpRoutes from './mcp.js';
 import wisprRoutes from './wispr.js';
 import notesRoutes from './notes.js';
+import pebbleRoutes from './pebble.js';
 
 const router = Router();
 
@@ -30,5 +31,6 @@ router.use(zoteroRoutes);
 router.use(mcpRoutes);
 router.use(wisprRoutes);
 router.use(notesRoutes);
+router.use(pebbleRoutes);
 
 export default router;
